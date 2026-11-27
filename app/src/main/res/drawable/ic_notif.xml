@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- tête, thorax, abdomen -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2.8a2.4,2.4 0,1 1,0 4.8a2.4,2.4 0,1 1,0 -4.8z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,8a2,2.4 0,1 1,0 4.8a2,2.4 0,1 1,0 -4.8z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,13.2a3.3,4.2 0,1 1,0 8.4a3.3,4.2 0,1 1,0 -8.4z" />
+    <!-- pattes et antennes -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round"
+        android:pathData="M10.5,9.5L5,7M13.5,9.5L19,7M10.2,10.8L4.5,11.5M13.8,10.8L19.5,11.5M10.5,12L5.5,16M13.5,12L18.5,16M11,3.5L9,1.5M13,3.5L15,1.5" />
+</vector>
