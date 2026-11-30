@@ -58,7 +58,7 @@ class ScreenshotTest {
     private fun shoot(name: String, intent: android.content.Intent? = null, setup: (MainActivity) -> Unit = {}) {
         val sc: ActivityScenario<MainActivity> = if (intent != null) ActivityScenario.launch(intent) else ActivityScenario.launch(MainActivity::class.java)
         sc.onActivity { setup(it) }
-        repeat(25) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(150) }
+        repeat(15) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(150) }
         sc.onActivity { a ->
             val v = a.window.decorView
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
