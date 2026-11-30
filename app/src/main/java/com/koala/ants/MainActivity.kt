@@ -88,7 +88,8 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
 
     fun handleIntent(i: Intent?) {
         val id = i?.getStringExtra("colony") ?: return
-        if (store.colony(id) != null) screen = Screen.Colony(id)
+        if (store.colony(id) == null) return
+        screen = if (i.getBooleanExtra("gallery", false)) Screen.Gallery(id) else Screen.Colony(id)
     }
 }
 

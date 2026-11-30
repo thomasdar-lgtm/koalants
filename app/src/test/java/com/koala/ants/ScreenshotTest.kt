@@ -38,6 +38,9 @@ class ScreenshotTest {
         return st
     }
 
+    /** Ouvre directement une colonie au lancement (comme depuis une notification). */
+    private fun open(id: String) = android.content.Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).putExtra("colony", id)
+
     /** Fausse photo (dégradé + taches) pour vérifier l'affichage. */
     private fun pic(st: Store, color: Int): String {
         val b = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888)
@@ -52,8 +55,8 @@ class ScreenshotTest {
         return name
     }
 
-    private fun shoot(name: String, setup: (MainActivity) -> Unit = {}) {
-        val sc = ActivityScenario.launch(MainActivity::class.java)
+    private fun shoot(name: String, intent: android.content.Intent? = null, setup: (MainActivity) -> Unit = {}) {
+        val sc: ActivityScenario<MainActivity> = if (intent != null) ActivityScenario.launch(intent) else ActivityScenario.launch(MainActivity::class.java)
         sc.onActivity { setup(it) }
         repeat(25) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(150) }
         sc.onActivity { a ->
@@ -74,13 +77,13 @@ class ScreenshotTest {
         shoot("2-vide")
     }
 
-    @Test fun colonie() { val st = seed(); shoot("3-colonie") { it.app.screen = Screen.Colony(st.db.colonies.first().id) } }
+    @Test fun colonie() { val st = seed(); shoot("3-colonie", open(st.db.colonies.first().id)) }
 
     @Test fun fiches() { seed(); shoot("4-fiches") { it.app.tab = Tab.Fiches } }
 
     @Test fun ficheMessor() { shoot("5-fiche-messor") { it.app.screen = Screen.Sheet("messor") } }
 
-    @Test fun galerie() { val st = seed(); shoot("7-galerie") { it.app.screen = Screen.Gallery(st.db.colonies.first().id) } }
+    @Test fun galerie() { val st = seed(); shoot("7-galerie", open(st.db.colonies.first().id).putExtra("gallery", true)) }
 
     @Test fun etapes() { shoot("6-etapes") { it.app.screen = Screen.Stages } }
 }
