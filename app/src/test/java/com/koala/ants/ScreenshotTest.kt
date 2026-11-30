@@ -79,7 +79,7 @@ class ScreenshotTest {
 
     @Test fun colonie() { val st = seed(); shoot("3-colonie", open(st.db.colonies.first().id)) }
 
-    @Test fun fiches() { seed(); shoot("4-fiches") { it.app.tab = Tab.Fiches } }
+    @Test fun fiches() { shoot("4-fiches") { it.app.tab = Tab.Fiches } }
 
     @Test fun ficheMessor() { shoot("5-fiche-messor") { it.app.screen = Screen.Sheet("messor") } }
 
