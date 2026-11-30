@@ -97,6 +97,7 @@ private fun ColoniesTab(app: AppState, db: Db) {
     }
     val now = System.currentTimeMillis()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { TodayBanner(app, db, now) }
         items(db.colonies.sortedBy { it.created }, key = { it.id }) { c -> ColonyCard(app, c, now) }
         item {
             Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
@@ -113,7 +114,7 @@ private fun ColonyCard(app: AppState, c: Colony, now: Long) {
     val cover = app.store.coverOf(c)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(20.dp))
-            .clickable { app.screen = Screen.Colony(c.id) }
+            .pressable { app.screen = Screen.Colony(c.id) }
     ) {
         if (cover != null) Box(Modifier.fillMaxWidth().height(132.dp)) {
             PhotoImage(app, cover, 900, Modifier.fillMaxSize())
@@ -156,7 +157,7 @@ fun StageTag(s: Stage) {
     )
 }
 
-class CareInfo(val g: G, val text: String, val color: Color)
+class CareInfo(val g: G, val text: String, val color: Color, val urgent: Boolean = false)
 
 /** Pastilles d'état des soins : nourrissage, eau, hivernage. */
 fun careChips(c: Colony, now: Long): List<CareInfo> {
@@ -167,8 +168,8 @@ fun careChips(c: Colony, now: Long): List<CareInfo> {
         val d = daysBetween(now, s)
         if (d in 1..30) out += CareInfo(G.Snow, "Hivernage dans $d j", Ice)
     }
-    Care.feedDue(c, now)?.let { out += CareInfo(G.Seed, dueText("Nourrir", it), dueColor(it)) }
-    Care.waterDue(c, now)?.let { out += CareInfo(G.Drop, dueText("Eau", it), dueColor(it)) }
+    Care.feedDue(c, now)?.let { out += CareInfo(G.Seed, dueText("Nourrir", it), dueColor(it), it <= 0) }
+    Care.waterDue(c, now)?.let { out += CareInfo(G.Drop, dueText("Eau", it), dueColor(it), it <= 0) }
     return out
 }
 
@@ -198,7 +199,7 @@ fun CareChip(i: CareInfo) {
         Modifier.clip(RoundedCornerShape(14.dp)).background(i.color.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Glyph(i.g, i.color, 16.dp)
+        Glyph(i.g, i.color.copy(alpha = pulseAlpha(i.urgent)), 16.dp)
         Spacer(Modifier.width(6.dp))
         Text(i.text, color = if (i.color == Muted) Soft else i.color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }

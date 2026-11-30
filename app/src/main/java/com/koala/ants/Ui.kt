@@ -62,6 +62,7 @@ fun fmtSize(b: Long): String = when {
 
 fun fmtDate(t: Long): String = SimpleDateFormat("d MMM yyyy", Locale.FRENCH).format(Date(t))
 fun fmtStamp(t: Long = System.currentTimeMillis()): String = SimpleDateFormat("dd/MM/yyyy 'à' HH'h'mm", Locale.FRENCH).format(Date(t))
+fun fmtMonth(t: Long): String = SimpleDateFormat("MMMM yyyy", Locale.FRENCH).format(Date(t)).replaceFirstChar { it.uppercase() }
 fun fmtShort(t: Long): String = SimpleDateFormat("d MMM yy", Locale.FRENCH).format(Date(t))
 fun fmtDay(t: Long): String = SimpleDateFormat("EEE d MMM", Locale.FRENCH).format(Date(t))
 

@@ -119,7 +119,12 @@ fun ColonyScreen(app: AppState, db: Db, id: String) {
             if (entries.isEmpty()) item {
                 Text("Rien pour l'instant. Note ta première observation avec « Observer ».", color = Muted, fontSize = 14.sp)
             }
-            items(entries, key = { it.id }) { e -> EntryRow(app, e) }
+            entries.groupBy { fmtMonth(it.date) }.forEach { (month, list) ->
+                item(key = "m-$month") {
+                    Text(month, color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                }
+                items(list, key = { it.id }) { e -> EntryRow(app, e) }
+            }
         }
     }
 
@@ -144,7 +149,7 @@ private fun CountTile(label: String, v: Int?, modifier: Modifier, hi: Boolean = 
         modifier.clip(RoundedCornerShape(16.dp)).background(if (hi) CardHi else Card).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(v?.toString() ?: "—", color = if (hi) Yellow else Color.White, fontWeight = FontWeight.Black, fontSize = 22.sp)
+        AnimatedCount(v, if (hi) Yellow else Color.White, 22.sp)
         Text(label, color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
@@ -153,7 +158,7 @@ private fun CountTile(label: String, v: Int?, modifier: Modifier, hi: Boolean = 
 private fun ActionTile(g: G, label: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier.clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = 0.12f)).border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick).padding(vertical = 12.dp),
+            .pressable(onClick).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Glyph(g, color, 24.dp)
@@ -198,7 +203,7 @@ private fun CareCard(app: AppState, c: Colony, now: Long) {
 @Composable
 private fun CareLine(g: G, title: String, every: Int, last: Long?, due: Int?, now: Long, offText: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Glyph(g, if (due != null) dueColor(due).let { if (it == Muted) Soft else it } else Muted, 20.dp)
+        Glyph(g, (if (due != null) dueColor(due).let { if (it == Muted) Soft else it } else Muted).copy(alpha = pulseAlpha(due != null && due <= 0)), 20.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title + if (every > 0) " · tous les $every j" else "", fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -220,7 +225,7 @@ private fun EntryRow(app: AppState, e: Entry) {
     }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card)
-            .clickable { app.editEntry = EntryEdit(e.colonyId, e.kind, e) }.padding(12.dp),
+            .pressable { app.editEntry = EntryEdit(e.colonyId, e.kind, e) }.padding(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(col.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Glyph(g, col, 20.dp) }

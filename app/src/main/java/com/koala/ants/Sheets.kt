@@ -35,17 +35,17 @@ import androidx.compose.ui.unit.sp
 fun FichesTab(app: AppState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Species.all.forEach { s ->
-            BigLink(G.Ant, s.name, "${s.common}  ·  ${s.level}", italic = true) { app.screen = Screen.Sheet(s.key) }
+            BigLink(G.Ant, s.name, s.common, italic = true, badge = s.level) { app.screen = Screen.Sheet(s.key) }
         }
         BigLink(G.Calendar, "Les étapes de la fondation", "De la reine seule à la colonie") { app.screen = Screen.Stages }
     }
 }
 
 @Composable
-private fun BigLink(g: G, title: String, sub: String, italic: Boolean = false, onClick: () -> Unit) {
+private fun BigLink(g: G, title: String, sub: String, italic: Boolean = false, badge: String? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick).padding(16.dp),
+            .pressable(onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp).clip(CircleShape).background(CardHi), contentAlignment = Alignment.Center) { Glyph(g, Yellow, 26.dp) }
@@ -54,6 +54,7 @@ private fun BigLink(g: G, title: String, sub: String, italic: Boolean = false, o
             Text(title, fontWeight = FontWeight.Black, fontSize = 18.sp, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal)
             Text(sub, color = Muted, fontSize = 14.sp)
         }
+        if (badge != null) { LevelBadge(badge); Spacer(Modifier.width(8.dp)) }
         Glyph(G.Right, Muted, 20.dp)
     }
 }
@@ -74,8 +75,10 @@ fun TopBar(title: String, sub: String? = null, italic: Boolean = false, onBack: 
 fun SheetScreen(app: AppState, key: String) {
     val s = Species.of(key) ?: return
     Column(Modifier.fillMaxSize()) {
-        TopBar(s.name, "${s.common}  ·  ${s.level}", italic = true, onBack = { app.back() })
+        TopBar(s.name, s.common, italic = true, onBack = { app.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { LevelBadge(s.level) }
+            Spacer(Modifier.height(10.dp))
             Text(s.summary, color = Soft, fontSize = 15.sp, lineHeight = 22.sp)
             Spacer(Modifier.height(14.dp))
             s.facts.chunked(2).forEach { row ->
