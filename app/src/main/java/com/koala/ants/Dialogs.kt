@@ -167,14 +167,27 @@ fun ColonyDialog(app: AppState) {
     var hibStart by remember { mutableStateOf(orig?.hibStart ?: Species.nextHibernation("messor")?.first ?: now) }
     var hibEnd by remember { mutableStateOf(orig?.hibEnd ?: Species.nextHibernation("messor")?.second ?: (now + 90 * DAY)) }
     var notes by remember { mutableStateOf(orig?.notes ?: "") }
+    var cover by remember { mutableStateOf(orig?.cover) }
+    val pickedCovers = remember { mutableListOf<String>() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val n = withContext(Dispatchers.IO) { runCatching { Photos.add(ctx, app.store, uri) }.getOrNull() }
+            if (n == null) app.msg("Photo illisible") else { pickedCovers += n; cover = n }
+        }
+    }
 
     fun defaults() {
         feed = Species.defaultFeed(species, stage); water = Species.defaultWater(species, stage)
         Species.nextHibernation(species)?.let { if (orig?.hibStart == null) { hibStart = it.first; hibEnd = it.second } }
     }
-    fun close() { app.editColony = null; app.newColony = false }
+    fun close(saved: Boolean = false) {
+        pickedCovers.filter { !saved || it != cover }.forEach { File(app.store.photos, it).delete() }
+        app.editColony = null; app.newColony = false
+    }
 
-    KDialog(if (orig == null) "Nouvelle colonie" else "Modifier la colonie", ::close, buttons = {
+    KDialog(if (orig == null) "Nouvelle colonie" else "Modifier la colonie", { close() }, buttons = {
         Pill("Annuler") { close() }
         Pill("Enregistrer", primary = true, enabled = name.isNotBlank()) {
             val base = orig ?: Colony(name = "", species = species, start = start)
@@ -182,9 +195,10 @@ fun ColonyDialog(app: AppState) {
                 name = name.trim(), species = species, speciesName = if (species == "autre") speciesName.trim() else "",
                 start = start, stage = stage, feedEvery = feed, waterEvery = water,
                 hibStart = if (hib) hibStart else null, hibEnd = if (hib) maxOf(hibEnd, hibStart) else null, notes = notes.trim(),
+                cover = cover,
             )
             app.store.putColony(c)
-            close()
+            close(saved = true)
             if (orig == null) app.screen = Screen.Colony(c.id)
         }
     }) {
@@ -225,6 +239,21 @@ fun ColonyDialog(app: AppState) {
                 )
             }
         }
+        SectionLabel("Photo de couverture")
+        val shown = cover ?: orig?.let { app.store.photosOf(it.id).firstOrNull()?.photo }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (shown != null) { PhotoThumb(app, shown, 72) { }; Spacer(Modifier.width(12.dp)) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(if (shown == null) "Choisir une photo" else "Changer", glyph = G.Photo) {
+                    pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (cover != null) Text(
+                    "Revenir à la dernière photo du journal", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { cover = null },
+                )
+            }
+        }
+        if (shown == null) Text("Sinon, la dernière photo du journal sera utilisée.", color = Muted, fontSize = 12.sp, fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 6.dp))
         SectionLabel("Notes")
         Field(notes, { notes = it }, "Origine, installation…", singleLine = false)
     }
@@ -336,10 +365,25 @@ fun EntryDialog(app: AppState, edit: EntryEdit) {
 @Composable
 fun PhotoViewer(app: AppState, name: String) {
     val bmp by produceState<Bitmap?>(null, name) { value = withContext(Dispatchers.IO) { Photos.load(app.store, name, 2000) } }
-    Dialog({ app.photo = null }, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black).clickable { app.photo = null }, contentAlignment = Alignment.Center) {
+    val close = { app.photo = null; app.photoColony = null }
+    val colony = app.photoColony?.let { app.store.colony(it) }
+    Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).clickable { close() }, contentAlignment = Alignment.Center) {
             bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
-            IconBtn(G.Close, Color.White, bg = Color.Black.copy(alpha = 0.5f), modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 12.dp)) { app.photo = null }
+            IconBtn(G.Close, Color.White, bg = Color.Black.copy(alpha = 0.5f), modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 12.dp)) { close() }
+            if (colony != null) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp)) {
+                if (app.store.coverOf(colony) == name) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Glyph(G.StarFill, Yellow, 18.dp); Spacer(Modifier.width(8.dp))
+                        Text("Photo de couverture", color = Yellow, fontWeight = FontWeight.Bold)
+                    }
+                } else Pill("Mettre en couverture", primary = true, glyph = G.Star) {
+                    app.store.putColony(colony.copy(cover = name)); app.msg("Photo de couverture changée")
+                }
+            }
         }
     }
 }

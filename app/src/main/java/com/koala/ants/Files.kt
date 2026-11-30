@@ -63,7 +63,7 @@ object Backup {
                 z.putNextEntry(ZipEntry("koalants.json"))
                 z.write(Store.toJson(store.db).toString().toByteArray())
                 z.closeEntry()
-                store.db.entries.mapNotNull { it.photo }.forEach { p ->
+                (store.db.entries.mapNotNull { it.photo } + store.db.colonies.mapNotNull { it.cover }).distinct().forEach { p ->
                     val f = File(store.photos, p)
                     if (f.exists()) {
                         z.putNextEntry(ZipEntry("photos/$p"))

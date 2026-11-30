@@ -46,6 +46,7 @@ sealed interface Screen {
     data class Colony(val id: String) : Screen
     data class Sheet(val key: String) : Screen
     data object Stages : Screen
+    data class Gallery(val id: String) : Screen
 }
 
 enum class Tab { Colonies, Fiches }
@@ -63,6 +64,10 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
     var newColony by mutableStateOf(false)
     var editEntry by mutableStateOf<EntryEdit?>(null)
     var photo by mutableStateOf<String?>(null)
+    /** Colonie de la photo ouverte : permet « Mettre en couverture ». */
+    var photoColony by mutableStateOf<String?>(null)
+
+    fun openPhoto(name: String, colonyId: String? = null) { photo = name; photoColony = colonyId }
     var busy by mutableStateOf<String?>(null)
 
     fun msg(s: String) = toast(ctx, s)
@@ -78,6 +83,7 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
         Screen.Home -> false
         is Screen.Sheet, Screen.Stages -> { screen = Screen.Home; true }
         is Screen.Colony -> { screen = Screen.Home; true }
+        is Screen.Gallery -> { screen = Screen.Colony((screen as Screen.Gallery).id); true }
     }
 
     fun handleIntent(i: Intent?) {
@@ -179,6 +185,7 @@ fun App(app: AppState) {
                     is Screen.Colony -> ColonyScreen(app, db, s.id)
                     is Screen.Sheet -> SheetScreen(app, s.key)
                     Screen.Stages -> StagesScreen(app)
+                    is Screen.Gallery -> GalleryScreen(app, db, s.id)
                 }
             }
         }

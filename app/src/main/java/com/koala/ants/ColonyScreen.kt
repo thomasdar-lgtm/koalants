@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -54,7 +55,12 @@ fun ColonyScreen(app: AppState, db: Db, id: String) {
         TopBar(c.name, "${c.speciesLabel}  ·  ${age(c.start, now)}", onBack = { app.back() }) {
             IconBtn(G.More) { menu = true }
         }
+        val cover = app.store.coverOf(c)
+        val photos = app.store.photosOf(id)
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (cover != null) item {
+                PhotoImage(app, cover, 1200, Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(20.dp)).clickable { app.openPhoto(cover, id) })
+            }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CountTile("Œufs", counts.eggs, Modifier.weight(1f))
@@ -91,6 +97,20 @@ fun ColonyScreen(app: AppState, db: Db, id: String) {
                         Text(s.name, color = Soft, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, modifier = Modifier.weight(1f))
                         Glyph(G.Right, Muted, 18.dp)
                     }
+                }
+            }
+            if (photos.isNotEmpty()) item {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.dp, Line, RoundedCornerShape(18.dp))
+                        .clickable { app.screen = Screen.Gallery(id) }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(G.Photo, Yellow, 22.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Photos", color = Soft, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("${photos.size}", color = Muted, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Glyph(G.Right, Muted, 18.dp)
                 }
             }
             item {
@@ -219,8 +239,17 @@ private fun EntryRow(app: AppState, e: Entry) {
         }
         e.photo?.let { p ->
             Spacer(Modifier.width(10.dp))
-            PhotoThumb(app, p, 64) { app.photo = p }
+            PhotoThumb(app, p, 64) { app.openPhoto(p, e.colonyId) }
         }
+    }
+}
+
+/** Photo de l'appli chargée en arrière-plan, recadrée pour remplir la zone. */
+@Composable
+fun PhotoImage(app: AppState, name: String, maxSide: Int, modifier: Modifier) {
+    val bmp by produceState<Bitmap?>(null, name) { value = withContext(Dispatchers.IO) { Photos.load(app.store, name, maxSide) } }
+    Box(modifier.background(CardHi), contentAlignment = Alignment.Center) {
+        bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
 
@@ -229,5 +258,38 @@ fun PhotoThumb(app: AppState, name: String, size: Int, onClick: () -> Unit) {
     val bmp by produceState<Bitmap?>(null, name) { value = withContext(Dispatchers.IO) { Photos.load(app.store, name, size * 3) } }
     Box(Modifier.size(size.dp).clip(RoundedCornerShape(12.dp)).background(CardHi).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Glyph(G.Photo, Muted, 22.dp)
+    }
+}
+
+@Composable
+fun GalleryScreen(app: AppState, db: Db, id: String) {
+    val c = db.colonies.find { it.id == id } ?: run { app.screen = Screen.Home; return }
+    val photos = db.entries.filter { it.colonyId == id && it.photo != null }.sortedByDescending { it.date }
+    val cover = app.store.coverOf(c)
+    Column(Modifier.fillMaxSize()) {
+        TopBar("Photos", c.name, onBack = { app.back() })
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(photos.size, key = { photos[it].id }) { i ->
+                val e = photos[i]
+                val p = e.photo!!
+                Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).clickable { app.openPhoto(p, id) }) {
+                    PhotoImage(app, p, 400, Modifier.fillMaxSize())
+                    Text(
+                        fmtShort(e.date), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                            .padding(start = 8.dp, top = 14.dp, bottom = 5.dp),
+                    )
+                    if (p == cover) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Yellow), contentAlignment = Alignment.Center) {
+                        Glyph(G.StarFill, Navy, 14.dp)
+                    }
+                }
+            }
+        }
     }
 }

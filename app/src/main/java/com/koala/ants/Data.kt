@@ -38,6 +38,8 @@ data class Colony(
     val hibEnd: Long? = null,
     val notes: String = "",
     val created: Long = System.currentTimeMillis(),
+    /** Photo de couverture choisie (nom dans photos/) ; sinon la dernière photo du journal. */
+    val cover: String? = null,
 ) {
     val speciesLabel get() = Species.of(species)?.name ?: speciesName.ifBlank { "Espèce non précisée" }
 }
@@ -139,19 +141,33 @@ class Store(private val ctx: Context) {
         )
     }
 
-    fun putColony(c: Colony) = edit { d ->
+    /** Photos du journal d'une colonie, de la plus récente à la plus ancienne. */
+    fun photosOf(colonyId: String) = entries(colonyId).filter { it.photo != null }
+
+    fun coverOf(c: Colony): String? = c.cover ?: photosOf(c.id).firstOrNull()?.photo
+
+    private fun usedByEntries(name: String) = db.entries.any { it.photo == name }
+
+    fun putColony(c: Colony) {
+        val old = colony(c.id)?.cover
+        if (old != null && old != c.cover && !usedByEntries(old)) File(photos, old).delete()
+        putColonyRaw(c)
+    }
+
+    private fun putColonyRaw(c: Colony) = edit { d ->
         if (d.colonies.any { it.id == c.id }) d.copy(colonies = d.colonies.map { if (it.id == c.id) c else it })
         else d.copy(colonies = d.colonies + c)
     }
 
     fun deleteColony(id: String) {
         entries(id).mapNotNull { it.photo }.forEach { File(photos, it).delete() }
+        colony(id)?.cover?.let { File(photos, it).delete() }
         edit { d -> d.copy(colonies = d.colonies.filterNot { it.id == id }, entries = d.entries.filterNot { it.colonyId == id }) }
     }
 
     fun putEntry(e: Entry) = edit { d ->
         val old = d.entries.find { it.id == e.id }
-        if (old?.photo != null && old.photo != e.photo) File(photos, old.photo).delete()
+        if (old?.photo != null && old.photo != e.photo && d.colonies.none { it.cover == old.photo }) File(photos, old.photo).delete()
         var cols = d.colonies
         // Un nourrissage / une eau enregistré repousse le rappel correspondant
         if (e.kind != Kind.Obs) cols = cols.map { c ->
@@ -165,7 +181,7 @@ class Store(private val ctx: Context) {
 
     fun deleteEntry(id: String) = edit { d ->
         val e = d.entries.find { it.id == id } ?: return@edit d
-        e.photo?.let { File(photos, it).delete() }
+        e.photo?.let { p -> if (d.colonies.none { it.cover == p }) File(photos, p).delete() }
         val rest = d.entries.filterNot { it.id == id }
         // Recalcule les derniers soins à partir de ce qui reste dans le journal
         val cols = d.colonies.map { c ->
@@ -195,7 +211,7 @@ class Store(private val ctx: Context) {
                         put("start", c.start); put("stage", c.stage.name); put("feedEvery", c.feedEvery); put("waterEvery", c.waterEvery)
                         put("lastFed", c.lastFed ?: JSONObject.NULL); put("lastWater", c.lastWater ?: JSONObject.NULL)
                         put("hibStart", c.hibStart ?: JSONObject.NULL); put("hibEnd", c.hibEnd ?: JSONObject.NULL)
-                        put("notes", c.notes); put("created", c.created)
+                        put("notes", c.notes); put("created", c.created); put("cover", c.cover ?: JSONObject.NULL)
                     })
                 }
             })
@@ -224,7 +240,7 @@ class Store(private val ctx: Context) {
                         feedEvery = c.optInt("feedEvery", 0), waterEvery = c.optInt("waterEvery", 0),
                         lastFed = c.optLongOrNull("lastFed"), lastWater = c.optLongOrNull("lastWater"),
                         hibStart = c.optLongOrNull("hibStart"), hibEnd = c.optLongOrNull("hibEnd"),
-                        notes = c.optString("notes", ""), created = c.optLong("created", 0),
+                        notes = c.optString("notes", ""), created = c.optLong("created", 0), cover = c.optStrOrNull("cover"),
                     )
                 },
                 (0 until ents.length()).map { i ->

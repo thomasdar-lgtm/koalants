@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -109,10 +110,16 @@ private fun ColoniesTab(app: AppState, db: Db) {
 @Composable
 private fun ColonyCard(app: AppState, c: Colony, now: Long) {
     val counts = app.store.latest(c.id)
+    val cover = app.store.coverOf(c)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(20.dp))
-            .clickable { app.screen = Screen.Colony(c.id) }.padding(16.dp)
+            .clickable { app.screen = Screen.Colony(c.id) }
     ) {
+        if (cover != null) Box(Modifier.fillMaxWidth().height(132.dp)) {
+            PhotoImage(app, cover, 900, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Card.copy(alpha = 0.9f)), startY = 120f)))
+        }
+        Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(CardHi), contentAlignment = Alignment.Center) { Glyph(G.Ant, Yellow, 28.dp) }
             Spacer(Modifier.width(14.dp))
@@ -133,6 +140,7 @@ private fun ColonyCard(app: AppState, c: Colony, now: Long) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 chips.forEach { CareChip(it) }
             }
+        }
         }
     }
 }
