@@ -204,8 +204,9 @@ fun ColonyDialog(app: AppState) {
         SectionLabel("Rappels")
         Interval(G.Seed, "Nourrissage", feed) { feed = it }
         Interval(G.Drop, "Eau / humidité", water) { water = it }
-        if (species == "lasius" && stage == Stage.Fondation && feed > 0)
-            Text("Lasius niger ne se nourrit pas en fondation claustrale.", color = Orange, fontSize = 13.sp, fontStyle = FontStyle.Italic)
+        val sh = Species.of(species)
+        if (sh != null && sh.feedFondation == 0 && stage == Stage.Fondation && feed > 0)
+            Text("${sh.name} ne se nourrit pas en fondation claustrale.", color = Orange, fontSize = 13.sp, fontStyle = FontStyle.Italic)
         SectionLabel("Hivernage")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Pas prévu", !hib) { hib = false }

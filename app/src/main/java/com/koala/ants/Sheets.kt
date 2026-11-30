@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 fun FichesTab(app: AppState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Species.all.forEach { s ->
-            BigLink(G.Ant, s.name, s.common, italic = true) { app.screen = Screen.Sheet(s.key) }
+            BigLink(G.Ant, s.name, "${s.common}  ·  ${s.level}", italic = true) { app.screen = Screen.Sheet(s.key) }
         }
         BigLink(G.Calendar, "Les étapes de la fondation", "De la reine seule à la colonie") { app.screen = Screen.Stages }
     }
@@ -74,7 +74,7 @@ fun TopBar(title: String, sub: String? = null, italic: Boolean = false, onBack: 
 fun SheetScreen(app: AppState, key: String) {
     val s = Species.of(key) ?: return
     Column(Modifier.fillMaxSize()) {
-        TopBar(s.name, s.common, italic = true, onBack = { app.back() })
+        TopBar(s.name, "${s.common}  ·  ${s.level}", italic = true, onBack = { app.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(s.summary, color = Soft, fontSize = 15.sp, lineHeight = 22.sp)
             Spacer(Modifier.height(14.dp))
