@@ -1,0 +1,13 @@
+<testsuite name="com.koala.ants.DataTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-07T20:14:14.129Z" hostname="runnervm5g69j" time="5.401">
+<testcase name="stockageEtJournal"
+<testcase name="hivernageConseille"
+<testcase name="ages"
+<testcase name="rappels"
+<testsuite name="com.koala.ants.ScreenshotTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-07T20:14:19.562Z" hostname="runnervm5g69j" time="361.013">
+<testcase name="etapes"
+<testcase name="fiches"
+<testcase name="accueil"
+<testcase name="galerie"
+<testcase name="vide"
+<testcase name="colonie"
+<testcase name="ficheMessor"
